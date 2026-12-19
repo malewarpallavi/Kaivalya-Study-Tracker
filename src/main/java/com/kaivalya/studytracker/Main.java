@@ -8,7 +8,7 @@
                       subject report with text bars.
     Language        : Java
     Created On      : November 2025
-    Version         : 1.4  (split into separate files, camelCase naming, FileHandler)
+    Version         : 1.5  (Maven build, JUnit tests, StudyStats class)
 -------------------------------------------------------------------------------------------------------------------
 */
 

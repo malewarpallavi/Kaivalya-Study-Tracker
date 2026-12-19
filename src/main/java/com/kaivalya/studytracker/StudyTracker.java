@@ -1,16 +1,15 @@
 package com.kaivalya.studytracker;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * The logic of the application: add, edit, delete, search and summarize study logs.
- * Files are handled by FileHandler, keyboard input by InputHelper.
+ * The menu actions of the application: add, edit, delete, search and show summaries.
+ * Calculations are done by StudyStats, files are handled by FileHandler,
+ * keyboard input by InputHelper. This class mainly connects them and prints the results.
  */
 public class StudyTracker
 {
@@ -46,30 +45,15 @@ public class StudyTracker
         return String.format("%.2f", value);
     }
 
-    /** Text bar like [#####-----] for a percentage between 0 and 100. */
-    private String bar(double percent, int width)
+    /** Print the day with the most study hours. */
+    private void printBestDay(Map<LocalDate, Double> daily)
     {
-        int filled = (int) Math.round(percent * width / 100.0);
+        LocalDate best = StudyStats.bestDay(daily);
 
-        if(filled > width)
+        if(best != null)
         {
-            filled = width;
+            System.out.println("Best study day : " + best + " (" + fmt(daily.get(best)) + " hours)");
         }
-
-        if(filled < 0)
-        {
-            filled = 0;
-        }
-
-        StringBuilder sb = new StringBuilder("[");
-
-        for(int i = 0; i < width; i++)
-        {
-            sb.append(i < filled ? '#' : '-');
-        }
-
-        sb.append("]");
-        return sb.toString();
     }
 
     // ---------------------------------------------------------------------
@@ -78,9 +62,9 @@ public class StudyTracker
 
     public void saveData()
     {
-        if(!fileHandler.writeLogs(database, FileHandler.DATA_FILE))
+        if(!fileHandler.saveLogs(database))
         {
-            System.out.println("Warning: could not save data to " + FileHandler.DATA_FILE);
+            System.out.println("Warning: could not save data to " + fileHandler.getDataFile());
         }
     }
 
@@ -88,119 +72,7 @@ public class StudyTracker
     {
         if(!fileHandler.saveDailyGoal(dailyGoal))
         {
-            System.out.println("Warning: could not save settings to " + FileHandler.SETTINGS_FILE);
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Common calculations
-    // ---------------------------------------------------------------------
-
-    /** Total study hours for each date (sorted by date). */
-    private TreeMap<LocalDate, Double> dailyTotals()
-    {
-        TreeMap<LocalDate, Double> totals = new TreeMap<LocalDate, Double>();
-
-        for(StudyLog log : database)
-        {
-            totals.merge(log.getDate(), log.getDuration(), Double::sum);
-        }
-
-        return totals;
-    }
-
-    /** A day counts for the streak if the goal is reached (or any study if no goal is set). */
-    private boolean qualifies(Map<LocalDate, Double> daily, LocalDate day)
-    {
-        Double total = daily.get(day);
-
-        if(total == null)
-        {
-            return false;
-        }
-
-        if(dailyGoal > 0)
-        {
-            return total >= dailyGoal;
-        }
-
-        return total > 0;
-    }
-
-    /** Days in a row up to today. If today is not done yet, the streak is counted up to yesterday. */
-    private int currentStreak(Map<LocalDate, Double> daily)
-    {
-        LocalDate day = LocalDate.now();
-
-        if(!qualifies(daily, day))
-        {
-            day = day.minusDays(1);
-        }
-
-        int streak = 0;
-
-        while(qualifies(daily, day))
-        {
-            streak++;
-            day = day.minusDays(1);
-        }
-
-        return streak;
-    }
-
-    private int longestStreak(TreeMap<LocalDate, Double> daily)
-    {
-        int longest = 0;
-        int run = 0;
-        LocalDate previous = null;
-
-        for(LocalDate day : daily.keySet())
-        {
-            if(!qualifies(daily, day))
-            {
-                run = 0;
-                previous = null;
-                continue;
-            }
-
-            if(previous != null && day.equals(previous.plusDays(1)))
-            {
-                run++;
-            }
-            else
-            {
-                run = 1;
-            }
-
-            previous = day;
-
-            if(run > longest)
-            {
-                longest = run;
-            }
-        }
-
-        return longest;
-    }
-
-    /** Print the day with the most study hours. */
-    private void printBestDay(TreeMap<LocalDate, Double> daily)
-    {
-        LocalDate bestDay = null;
-        double bestHours = 0;
-
-        for(Map.Entry<LocalDate, Double> entry : daily.entrySet())
-        {
-            if(entry.getValue() > bestHours)
-            {
-                bestHours = entry.getValue();
-                bestDay = entry.getKey();
-            }
-        }
-
-        if(bestDay != null)
-        {
-            System.out.println("Best study day : " + bestDay + " (" + fmt(bestHours) + " hours)");
+            System.out.println("Warning: could not save settings to " + fileHandler.getSettingsFile());
         }
     }
 
@@ -230,7 +102,7 @@ public class StudyTracker
         // Show goal progress for today
         if(dailyGoal > 0)
         {
-            double todayTotal = dailyTotals().getOrDefault(today, 0.0);
+            double todayTotal = StudyStats.dailyTotals(database).getOrDefault(today, 0.0);
             System.out.println("Today's progress : " + fmt(todayTotal) + " / " + fmt(dailyGoal) + " hours");
         }
 
@@ -472,7 +344,7 @@ public class StudyTracker
         System.out.println("-----------------------------------------------Summary By Date from Kaivalya Study Tracker App-----------------------------------------------");
         printLine();
 
-        TreeMap<LocalDate, Double> totals = dailyTotals();
+        TreeMap<LocalDate, Double> totals = StudyStats.dailyTotals(database);
 
         for(LocalDate date : totals.keySet())
         {
@@ -496,13 +368,7 @@ public class StudyTracker
         System.out.println("----------------------------------------------------Summary By Subject From Kaivalya Study Tracker-------------------------------------------");
         printLine();
 
-        // Case-insensitive, so "Java" and "java" are counted as one subject
-        TreeMap<String, Double> totals = new TreeMap<String, Double>(String.CASE_INSENSITIVE_ORDER);
-
-        for(StudyLog log : database)
-        {
-            totals.merge(log.getSubject(), log.getDuration(), Double::sum);
-        }
+        TreeMap<String, Double> totals = StudyStats.subjectTotals(database);
 
         for(String subject : totals.keySet())
         {
@@ -529,7 +395,7 @@ public class StudyTracker
 
         int choice = InputHelper.readInt("Enter your choice : ", 1, 2);
 
-        TreeMap<LocalDate, Double> daily = dailyTotals();
+        TreeMap<LocalDate, Double> daily = StudyStats.dailyTotals(database);
 
         printLine();
 
@@ -538,19 +404,7 @@ public class StudyTracker
             System.out.println("---------------------------------------------------------Weekly Summary----------------------------------------------------------------------");
             printLine();
 
-            // key = Monday of the week, value = {total hours, days studied}
-            TreeMap<LocalDate, double[]> weeks = new TreeMap<LocalDate, double[]>();
-
-            for(Map.Entry<LocalDate, Double> entry : daily.entrySet())
-            {
-                LocalDate monday = entry.getKey().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-
-                double[] data = weeks.computeIfAbsent(monday, k -> new double[2]);
-                data[0] = data[0] + entry.getValue();
-                data[1] = data[1] + 1;
-            }
-
-            for(Map.Entry<LocalDate, double[]> entry : weeks.entrySet())
+            for(Map.Entry<LocalDate, double[]> entry : StudyStats.weeklyTotals(daily).entrySet())
             {
                 double[] data = entry.getValue();
 
@@ -565,19 +419,7 @@ public class StudyTracker
             System.out.println("--------------------------------------------------------Monthly Summary----------------------------------------------------------------------");
             printLine();
 
-            // key = year and month, value = {total hours, days studied}
-            TreeMap<YearMonth, double[]> months = new TreeMap<YearMonth, double[]>();
-
-            for(Map.Entry<LocalDate, Double> entry : daily.entrySet())
-            {
-                YearMonth month = YearMonth.from(entry.getKey());
-
-                double[] data = months.computeIfAbsent(month, k -> new double[2]);
-                data[0] = data[0] + entry.getValue();
-                data[1] = data[1] + 1;
-            }
-
-            for(Map.Entry<YearMonth, double[]> entry : months.entrySet())
+            for(Map.Entry<YearMonth, double[]> entry : StudyStats.monthlyTotals(daily).entrySet())
             {
                 double[] data = entry.getValue();
 
@@ -622,8 +464,9 @@ public class StudyTracker
             return;
         }
 
-        TreeMap<LocalDate, Double> daily = dailyTotals();
-        double todayTotal = daily.getOrDefault(LocalDate.now(), 0.0);
+        LocalDate today = LocalDate.now();
+        TreeMap<LocalDate, Double> daily = StudyStats.dailyTotals(database);
+        double todayTotal = daily.getOrDefault(today, 0.0);
 
         printLine();
         System.out.println("------------------------------------------------------Goal and Streak------------------------------------------------------------------------");
@@ -635,9 +478,9 @@ public class StudyTracker
 
             System.out.println("Daily goal     : " + fmt(dailyGoal) + " hours");
             System.out.println("Studied today  : " + fmt(todayTotal) + " hours");
-            System.out.println("Progress       : " + bar(percent, 30) + " " + Math.round(percent) + "%");
+            System.out.println("Progress       : " + StudyStats.bar(percent, 30) + " " + Math.round(percent) + "%");
 
-            if(todayTotal >= dailyGoal)
+            if(todayTotal + 1e-9 >= dailyGoal)
             {
                 System.out.println("Goal reached for today. Well done!");
             }
@@ -655,8 +498,8 @@ public class StudyTracker
             System.out.println("(Streak counts every day with at least one study log.)");
         }
 
-        System.out.println("Current streak : " + currentStreak(daily) + " day(s)");
-        System.out.println("Longest streak : " + longestStreak(daily) + " day(s)");
+        System.out.println("Current streak : " + StudyStats.currentStreak(daily, dailyGoal, today) + " day(s)");
+        System.out.println("Longest streak : " + StudyStats.longestStreak(daily, dailyGoal) + " day(s)");
 
         printLine();
     }
@@ -676,13 +519,12 @@ public class StudyTracker
         System.out.println("-------------------------------------------------------Subject Report------------------------------------------------------------------------");
         printLine();
 
-        TreeMap<String, Double> totals = new TreeMap<String, Double>(String.CASE_INSENSITIVE_ORDER);
+        TreeMap<String, Double> totals = StudyStats.subjectTotals(database);
         double grand = 0;
 
-        for(StudyLog log : database)
+        for(double hours : totals.values())
         {
-            totals.merge(log.getSubject(), log.getDuration(), Double::sum);
-            grand = grand + log.getDuration();
+            grand = grand + hours;
         }
 
         // Sort subjects from most studied to least studied
@@ -695,7 +537,7 @@ public class StudyTracker
 
             System.out.printf("%-20s %s %5.1f%%  (%s h)%n",
                               entry.getKey(),
-                              bar(percent, 30),
+                              StudyStats.bar(percent, 30),
                               percent,
                               fmt(entry.getValue()));
         }

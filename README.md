@@ -3,8 +3,9 @@
 A console-based Java application to log your study sessions, track a daily goal and streak, and see where your time goes.
 
 **Author:** Pallavi Malewar
-**Language:** Java (JDK 11 or newer)
-**Version:** 1.4
+**Language:** Java 17 or newer
+**Build tool:** Maven
+**Version:** 1.5
 
 ## Features
 
@@ -17,35 +18,49 @@ A console-based Java application to log your study sessions, track a daily goal 
 - **Automatic saving:** data is saved after every change and loaded on the next start
 - **CSV export** that opens correctly in Excel or Google Sheets (commas and quotes are handled)
 - **Safe input:** wrong input never crashes the app, it just asks again
+- **Unit tests** (JUnit 5) for the calculations, CSV handling and file loading
 
 ## Project structure
 
 ```
 KaivalyaStudyTracker/
-├── src/com/kaivalya/studytracker/
-│   ├── Main.java          # menu and program start
-│   ├── StudyTracker.java  # logic: add, edit, search, summaries, goal, streaks
-│   ├── StudyLog.java      # one study session (data class)
-│   ├── FileHandler.java   # reading and writing CSV and settings files
-│   └── InputHelper.java   # safe keyboard input
+├── pom.xml
+├── src/
+│   ├── main/java/com/kaivalya/studytracker/
+│   │   ├── Main.java          # menu and program start
+│   │   ├── StudyTracker.java  # menu actions: add, edit, search, print reports
+│   │   ├── StudyStats.java    # calculations: totals, weeks, months, streaks, bars
+│   │   ├── StudyLog.java      # one study session (data class)
+│   │   ├── FileHandler.java   # reading and writing CSV and settings files
+│   │   └── InputHelper.java   # safe keyboard input
+│   └── test/java/com/kaivalya/studytracker/
+│       ├── StudyStatsTest.java
+│       ├── FileHandlerTest.java
+│       └── StudyLogTest.java
 ├── README.md
 └── .gitignore
 ```
 
-## How to run
+## How to build, test and run
 
-Open a terminal in the project folder (the one that contains `src`).
+Open a terminal in the project folder (the one that contains `pom.xml`).
 
-**Compile**
-
-```
-javac -d out src/com/kaivalya/studytracker/*.java
-```
-
-**Run**
+**Run the tests**
 
 ```
-java -cp out com.kaivalya.studytracker.Main
+mvn test
+```
+
+**Build the runnable jar** (this also runs the tests)
+
+```
+mvn package
+```
+
+**Run the application**
+
+```
+java -jar target/kaivalya-study-tracker-1.5.0.jar
 ```
 
 Always run it from the project folder, because the data files are created in the folder you run it from.
@@ -75,5 +90,6 @@ English              [####--------------------------]  13.3%  (1.33 h)
 - [x] v1.2 Edit, delete, search, custom dates
 - [x] v1.3 Daily goal, streaks, weekly/monthly summary, subject report
 - [x] v1.4 Separate files, FileHandler, camelCase naming
-- [ ] v1.5 JUnit tests and Maven
+- [x] v1.5 Maven, JUnit tests, StudyStats class
+- [ ] v1.6 GitHub Actions: build and test on every push
 - [ ] v2.0 Spring Boot web version with REST API

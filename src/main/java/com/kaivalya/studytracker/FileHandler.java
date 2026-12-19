@@ -17,27 +17,53 @@ import java.util.Properties;
  */
 public class FileHandler
 {
-    // Used for automatic save / load
-    public static final String DATA_FILE = "KaivalyaStudyData.csv";
+    // Default file for automatic save / load
+    public static final String DEFAULT_DATA_FILE = "KaivalyaStudyData.csv";
 
-    // Remembers settings such as the daily goal
-    public static final String SETTINGS_FILE = "KaivalyaSettings.properties";
+    // Default file that remembers settings such as the daily goal
+    public static final String DEFAULT_SETTINGS_FILE = "KaivalyaSettings.properties";
 
     // Created when the user chooses the Export option
     public static final String EXPORT_FILE = "KaivalyaStudy.csv";
+
+    private final String dataFile;
+    private final String settingsFile;
+
+    /** Uses the default file names (the normal way the app runs). */
+    public FileHandler()
+    {
+        this(DEFAULT_DATA_FILE, DEFAULT_SETTINGS_FILE);
+    }
+
+    /** Uses custom file names (handy for tests, which use temporary files). */
+    public FileHandler(String dataFile, String settingsFile)
+    {
+        this.dataFile = dataFile;
+        this.settingsFile = settingsFile;
+    }
+
+    public String getDataFile()
+    {
+        return dataFile;
+    }
+
+    public String getSettingsFile()
+    {
+        return settingsFile;
+    }
 
     // ---------------------------------------------------------------------
     // CSV helpers
     // ---------------------------------------------------------------------
 
     /** Wrap a value in quotes and double any quotes inside it. */
-    private String escape(String value)
+    static String escape(String value)
     {
         return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     /** Split one CSV line into fields, understanding quoted fields. */
-    private ArrayList<String> parseCsvLine(String line)
+    static ArrayList<String> parseCsvLine(String line)
     {
         ArrayList<String> fields = new ArrayList<String>();
         StringBuilder current = new StringBuilder();
@@ -115,11 +141,17 @@ public class FileHandler
         }
     }
 
+    /** Save all logs to the data file. Returns true on success. */
+    public boolean saveLogs(List<StudyLog> logs)
+    {
+        return writeLogs(logs, dataFile);
+    }
+
     /** Read all saved logs. Returns an empty list on the first run. */
     public ArrayList<StudyLog> loadLogs()
     {
         ArrayList<StudyLog> logs = new ArrayList<StudyLog>();
-        File file = new File(DATA_FILE);
+        File file = new File(dataFile);
 
         if(!file.exists())
         {
@@ -164,7 +196,7 @@ public class FileHandler
             return logs;
         }
 
-        System.out.println("Loaded " + loaded + " study log(s) from " + DATA_FILE);
+        System.out.println("Loaded " + loaded + " study log(s) from " + dataFile);
 
         if(skipped > 0)
         {
@@ -178,10 +210,10 @@ public class FileHandler
     // Settings
     // ---------------------------------------------------------------------
 
-    /** Read the saved daily goal in hours. Returns 0 if none is saved. */
+    /** Read the saved daily goal in hours. Returns 0 if none is saved or the value is invalid. */
     public double loadDailyGoal()
     {
-        File file = new File(SETTINGS_FILE);
+        File file = new File(settingsFile);
 
         if(!file.exists())
         {
@@ -214,7 +246,7 @@ public class FileHandler
         Properties properties = new Properties();
         properties.setProperty("dailyGoal", String.valueOf(goal));
 
-        try(FileWriter writer = new FileWriter(SETTINGS_FILE))
+        try(FileWriter writer = new FileWriter(settingsFile))
         {
             properties.store(writer, "Kaivalya Study Tracker settings");
             return true;
