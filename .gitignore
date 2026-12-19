@@ -1,5 +1,7 @@
+
 # Compiled output
 out/
+target/
 *.class
 
 # Personal data created by the app
