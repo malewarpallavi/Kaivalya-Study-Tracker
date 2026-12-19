@@ -1,103 +1,79 @@
-📚 Kaivalya Study Tracker
+# Kaivalya Study Tracker
 
-A Java console-based Study Tracker that helps you log and analyze your daily study sessions.
-It allows you to record subjects, durations, and descriptions, and then view summaries or export data to a CSV file.
+A console-based Java application to log your study sessions, track a daily goal and streak, and see where your time goes.
 
-🧭 Project Overview
+**Author:** Pallavi Malewar
+**Language:** Java (JDK 11 or newer)
+**Version:** 1.4
 
-Kaivalya Study Tracker is a console-based Java application designed to help students log, track, summarize, and export their study activities.
+## Features
 
-It supports viewing total study time grouped by date or subject, and exporting all data into a CSV file for offline tracking.
+- **Add study logs** with date (defaults to today, past dates allowed), subject, hours and description
+- **View, edit and delete** logs by number
+- **Search** by subject, keyword in description, or date range
+- **Summaries** by date, by subject, and by week or month (total, days studied, average per day, best day)
+- **Daily goal and streaks** with a progress bar, current streak and longest streak
+- **Subject report** showing each subject's share of your time with text bars
+- **Automatic saving:** data is saved after every change and loaded on the next start
+- **CSV export** that opens correctly in Excel or Google Sheets (commas and quotes are handled)
+- **Safe input:** wrong input never crashes the app, it just asks again
 
-This project demonstrates practical use of Java Collections, File I/O, and Object-Oriented Design.
+## Project structure
 
-✨ Key Features
+```
+KaivalyaStudyTracker/
+├── src/com/kaivalya/studytracker/
+│   ├── Main.java          # menu and program start
+│   ├── StudyTracker.java  # logic: add, edit, search, summaries, goal, streaks
+│   ├── StudyLog.java      # one study session (data class)
+│   ├── FileHandler.java   # reading and writing CSV and settings files
+│   └── InputHelper.java   # safe keyboard input
+├── README.md
+└── .gitignore
+```
 
-Insert Study Log — Record study sessions with date (auto-generated), subject, duration, and description.
+## How to run
 
-Display Logs — View all stored study logs.
+Open a terminal in the project folder (the one that contains `src`).
 
-Summary by Date — Total study hours grouped by date.
+**Compile**
 
-Summary by Subject — Total study hours grouped by subject.
+```
+javac -d out src/com/kaivalya/studytracker/*.java
+```
 
-Export to CSV — Save study logs in KaivalyaStudy.csv for offline access.
+**Run**
 
-User-Friendly Menu — Console-based menu with clear options and navigation.
+```
+java -cp out com.kaivalya.studytracker.Main
+```
 
-🛠️ Technologies Used
+Always run it from the project folder, because the data files are created in the folder you run it from.
 
-Language: Java
-Packages & APIs:
+## Data files
 
-java.util.* — Collections like ArrayList, TreeMap, user input via Scanner.
+| File | Purpose |
+|---|---|
+| `KaivalyaStudyData.csv` | Your saved study logs (loaded automatically) |
+| `KaivalyaSettings.properties` | Your daily goal |
+| `KaivalyaStudy.csv` | Created only when you choose "Export" |
 
-java.time.LocalDate — Auto-captures the current date.
+These files are listed in `.gitignore`, so your personal data is not uploaded to GitHub.
 
-java.io.* — File handling and CSV export.
+## Example
 
-🔄 Project Flow
+```
+Subject Report
+Java                 [##################------------]  60.0%  (6.00 h)
+Maths                [########----------------------]  26.7%  (2.67 h)
+English              [####--------------------------]  13.3%  (1.33 h)
+```
 
-Launch the app → Main Menu displayed
+## Roadmap
 
-Choice 1: Insert new study log (auto-generated date)
-
-Choice 2: Display all study logs
-
-Choice 3: Display summary by date
-
-Choice 4: Display summary by subject
-
-Choice 5: Export logs to KaivalyaStudy.csv
-
-Choice 6: Exit
-
-🧩 Classes & Responsibilities
-StudyLog
-
-Represents a single study session.
-Attributes:
-
-LocalDate date
-
-String subject
-
-double duration
-
-String description
-
-Methods: Constructor, getters, toString()
-
-StudyTracker
-
-Manages all logs in memory.
-Attributes:
-
-ArrayList<StudyLog> database
-
-Methods:
-InsertLog(), DisplayLog(), SummaryByDate(), SummaryBySubject(), ExportCSV()
-
-StudyTrackerApp
-
-Main class that handles user input and menu navigation.
-
-💻 Example Console Flow
-====== Kaivalya Study Tracker ======
-1. Insert Study Log
-2. Display All Logs
-3. Summary By Date
-4. Summary By Subject
-5. Export to CSV
-6. Exit
-Enter choice: 1
-
-Enter Subject: Java Programming
-Enter Duration (hrs): 2.5
-Enter Description: Practiced ArrayList and TreeMap
-Study log added successfully for date: 2025-09-13
-
-Sample Exported CSV (KaivalyaStudy.csv):
-Date,Subject,Duration,Description
-2025-09-13,Java Programming,2.5,Practiced ArrayList and TreeMap
-2025-09-13,Database,1.5,Revised SQL Joins
+- [x] v1.1 Persistence, CSV fix, input validation
+- [x] v1.2 Edit, delete, search, custom dates
+- [x] v1.3 Daily goal, streaks, weekly/monthly summary, subject report
+- [x] v1.4 Separate files, FileHandler, camelCase naming
+- [ ] v1.5 JUnit tests and Maven
+- [ ] v2.0 Spring Boot web version with REST API

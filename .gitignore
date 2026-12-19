@@ -1,0 +1,20 @@
+# Compiled output
+out/
+*.class
+
+# Personal data created by the app
+KaivalyaStudyData.csv
+KaivalyaStudy.csv
+KaivalyaSettings.properties
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
