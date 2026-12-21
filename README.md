@@ -1,11 +1,14 @@
 # Kaivalya Study Tracker
 
+[![Build and Test](https://github.com/malewarpallavi/Kaivalya-Study-Tracker/actions/workflows/maven.yml/badge.svg)](https://github.com/malewarpallavi/Kaivalya-Study-Tracker/actions/workflows/maven.yml)
+
 A console-based Java application to log your study sessions, track a daily goal and streak, and see where your time goes.
 
 **Author:** Pallavi Malewar
 **Language:** Java 17 or newer
 **Build tool:** Maven
 **Version:** 1.5
+
 
 ## Features
 
